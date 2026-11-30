@@ -47,7 +47,7 @@ Kanal- och roll-ID:n för server-specifika funktioner ligger som konstanter hög
 ## Hostning
 
 - **Kör bara en instans med samma token.** Två samtidiga anslutningar kan göra att Discord kastar ut den ena.
-- **Miljövariabler:** sätt `DISCORD_TOKEN` i panelen om du inte lägger en `.env` i projektet. Startskriptet fungerar med båda.
+- **Miljövariabler:** `npm start` kör `node index.js` — boten läser själv `.env` om filen finns, annars används variablerna från panelen. Inga startflaggor krävs, så det fungerar även på äldre Node-versioner och i paneler som kör `node index.js` direkt.
 - **Lagring:** pågående ansökningar hålls i minnet och speglas i `data/applications.json`, men boten är inte beroende av persistent disk — saknas filen läser den tillbaka svaren från ansökningskanalen och fortsätter där den slutade. Alla svar postas dessutom som meddelanden i ticketen, så de finns kvar hos Discord.
 - **Auto-deploy:** hosten kan pulla `main` och starta om vid varje push. Nya commits kräver oftast en manuell omstart i panelen för att slå igenom.
 

@@ -21,6 +21,37 @@ import {
 } from 'discord.js';
 
 /* ------------------------------------------------------------------ */
+/*  .env-laddare (inga externa beroenden)                              */
+/* ------------------------------------------------------------------ */
+
+function loadEnvFile(file = '.env') {
+  if (!existsSync(file)) return;
+
+  try {
+    for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+      const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
+      if (!match) continue;
+
+      const key = match[1];
+      let value = match[2];
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1);
+      }
+
+      // Variabler satta i hostingpanelen vinner över .env
+      if (process.env[key] === undefined) process.env[key] = value;
+    }
+  } catch (error) {
+    console.warn('⚠️  Kunde inte läsa .env:', error.message);
+  }
+}
+
+loadEnvFile();
+
+/* ------------------------------------------------------------------ */
 /*  Inställningar                                                      */
 /* ------------------------------------------------------------------ */
 
