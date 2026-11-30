@@ -649,6 +649,50 @@ async function startApplication(interaction) {
   }
 }
 
+/**
+ * Läser tillbaka en pågående ansökan från kanalen.
+ * Svaren postas som "**N. Etikett**\nsvar" i ticketen, så tillståndet
+ * överlever omstarter även om filsystemet inte är persistent.
+ */
+async function recoverApplication(channel, channelId, userId) {
+  const fresh = {
+    userId,
+    answers: {},
+    step: 0,
+    status: null,
+    startedAt: new Date().toISOString(),
+  };
+
+  try {
+    const messages = await channel?.messages?.fetch?.({ limit: 100 });
+    const found = [];
+
+    for (const message of messages?.values?.() ?? []) {
+      if (message.author?.id !== client.user?.id) continue;
+
+      const match = /^\*\*(\d+)\. (.+?)\*\*\n([\s\S]+)$/.exec(message.content?.trim() ?? '');
+      if (!match) continue;
+
+      const index = Number(match[1]) - 1;
+      const question = APPLICATION_QUESTIONS[index];
+      if (!question) continue;
+
+      found.push({ index, key: question.key, answer: match[3] });
+    }
+
+    found.sort((a, b) => a.index - b.index);
+    for (const item of found) fresh.answers[item.key] = item.answer;
+    if (found.length) fresh.step = found[found.length - 1].index + 1;
+    if (fresh.step >= APPLICATION_QUESTIONS.length) fresh.status = 'pending';
+  } catch (error) {
+    console.warn('⚠️  Kunde inte läsa tillbaka ansökan:', error.message);
+  }
+
+  applications.set(channelId, fresh);
+  saveApplications();
+  return fresh;
+}
+
 async function openAnswerModal(interaction) {
   try {
     const [, , channelId, stepRaw] = interaction.customId.split(':');
@@ -656,16 +700,7 @@ async function openAnswerModal(interaction) {
     let app = applications.get(channelId);
 
     if (!app) {
-      // Ansökan skapad innan boten började spara tillstånd — återställ den.
-      applications.set(channelId, {
-        userId: interaction.user.id,
-        answers: {},
-        step: 0,
-        status: null,
-        startedAt: new Date().toISOString(),
-      });
-      saveApplications();
-      app = applications.get(channelId);
+      app = await recoverApplication(interaction.channel, channelId, interaction.user.id);
     }
 
     if (app.userId !== interaction.user.id) {
@@ -724,7 +759,11 @@ async function submitAnswer(interaction) {
   try {
     const [, , channelId, stepRaw] = interaction.customId.split(':');
     const step = Number(stepRaw);
-    const app = applications.get(channelId);
+    let app = applications.get(channelId);
+
+    if (!app) {
+      app = await recoverApplication(interaction.channel, channelId, interaction.user.id);
+    }
 
     if (!app || app.userId !== interaction.user.id) {
       await interaction.reply({

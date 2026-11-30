@@ -44,12 +44,19 @@ Allt konfigureras i `.env`:
 
 Kanal- och roll-ID:n för server-specifika funktioner ligger som konstanter högst upp i `index.js` (regler, info, ansökningssvar, ledningsroller m.m.).
 
+## Hostning
+
+- **Kör bara en instans med samma token.** Två samtidiga anslutningar kan göra att Discord kastar ut den ena.
+- **Miljövariabler:** sätt `DISCORD_TOKEN` i panelen om du inte lägger en `.env` i projektet. Startskriptet fungerar med båda.
+- **Lagring:** pågående ansökningar hålls i minnet och speglas i `data/applications.json`, men boten är inte beroende av persistent disk — saknas filen läser den tillbaka svaren från ansökningskanalen och fortsätter där den slutade. Alla svar postas dessutom som meddelanden i ticketen, så de finns kvar hos Discord.
+- **Auto-deploy:** hosten kan pulla `main` och starta om vid varje push. Nya commits kräver oftast en manuell omstart i panelen för att slå igenom.
+
 ## Projektstruktur
 
 ```
 index.js            Botten – all logik i en fil
 assets/banner.png   Bannerbild i välkomstmeddelandet
-data/               Sparade pågående ansökningar (skapas vid körning, gitignoras)
+data/               Cache för pågående ansökningar (skapas vid körning, gitignoras)
 .env.example        Mall för miljövariabler
 ```
 
