@@ -6,6 +6,7 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
+    "prestart": "npm install --no-audit --no-fund",
     "start": "node index.js",
     "check": "node --check index.js"
   },
